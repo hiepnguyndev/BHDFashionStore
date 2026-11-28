@@ -17,6 +17,7 @@ services:
       MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD}
     volumes:
       - sqlserver_du_lieu:/var/opt/mssql
+      - ./database/backup:/backup:ro   # bản sao lưu .bak để khôi phục dữ liệu trên máy mới
     # Muốn nối SSMS/Azure Data Studio từ máy bạn: bỏ comment dòng dưới (chỉ mở cho localhost)
     # ports: ["127.0.0.1:1433:1433"]
 
@@ -24,6 +25,8 @@ services:
     build: ./database
     restart: "no"
     depends_on: [sqlserver]
+    volumes:
+      - ./database/backup:/backup:ro
     environment:
       DB_HOST: sqlserver
       MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD}
@@ -33,6 +36,16 @@ services:
       MK_DONHANG: ${MK_DONHANG}
       MK_THANHTOAN: ${MK_THANHTOAN}
       MK_THONGBAO: ${MK_THONGBAO}
+
+  khoi_phuc_anh:                    # chạy 1 lần: giải nén database/backup/anh_san_pham.tar.gz vào volume ảnh nếu volume còn trống
+    image: alpine:3.20
+    restart: "no"
+    volumes:
+      - anh_san_pham:/anh
+      - ./database/backup:/backup:ro
+    command: >
+      sh -c 'if [ -f /backup/anh_san_pham.tar.gz ] && [ -z "$$(ls -A /anh)" ]; then
+      tar xzf /backup/anh_san_pham.tar.gz -C /anh && echo "Da khoi phuc anh san pham"; else echo "Bo qua khoi phuc anh"; fi'
 
   # ---------- 6 dịch vụ ----------
   nguoidung:                        # Python · FastAPI

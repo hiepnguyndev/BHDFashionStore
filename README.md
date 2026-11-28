@@ -30,13 +30,14 @@ Website bán hàng thời trang xây theo kiến trúc **microservices**: các d
 11. [Thử đồ bằng AI](#thử-đồ-bằng-ai)
 12. [Thanh toán](#thanh-toán)
 13. [Email](#email)
-14. [Cơ sở dữ liệu](#cơ-sở-dữ-liệu)
-15. [Lệnh Docker hay dùng](#lệnh-docker-hay-dùng)
-16. [Xử lý sự cố](#xử-lý-sự-cố)
-17. [Cấu trúc thư mục](#cấu-trúc-thư-mục)
-18. [Bảo mật](#bảo-mật)
-19. [Trước khi mở bán thật](#trước-khi-mở-bán-thật)
-20. [Hạn chế đã biết](#hạn-chế-đã-biết)
+14. [Dữ liệu và chuyển sang máy khác](#dữ-liệu-và-chuyển-sang-máy-khác)
+15. [Cơ sở dữ liệu](#cơ-sở-dữ-liệu)
+16. [Lệnh Docker hay dùng](#lệnh-docker-hay-dùng)
+17. [Xử lý sự cố](#xử-lý-sự-cố)
+18. [Cấu trúc thư mục](#cấu-trúc-thư-mục)
+19. [Bảo mật](#bảo-mật)
+20. [Trước khi mở bán thật](#trước-khi-mở-bán-thật)
+21. [Hạn chế đã biết](#hạn-chế-đã-biết)
 
 ---
 
@@ -69,7 +70,8 @@ giaodien (BFF, token nằm trong cookie httpOnly) ──► các dịch vụ bê
 | `gateway` | Nginx | Cổng vào duy nhất, giới hạn tốc độ, ảnh tĩnh, webhook | không có |
 | `cloudflared` | Cloudflare Tunnel | Đưa `gateway` ra Internet bằng HTTPS (chỉ chạy với profile `tunnel`) | không có |
 | `sqlserver` | SQL Server 2022 Express | Lưu trữ dữ liệu | 6 CSDL ở trên |
-| `csdl_khoi_tao` | Python | Chạy một lần: tạo CSDL, bảng, tài khoản dịch vụ | không có |
+| `csdl_khoi_tao` | Python | Chạy một lần: tạo hoặc khôi phục CSDL, tạo tài khoản dịch vụ, nạp sản phẩm | không có |
+| `khoi_phuc_anh` | Alpine | Chạy một lần: khôi phục ảnh upload từ `database/backup/anh_san_pham.tar.gz` nếu có | không có |
 | `mailpit` | Mailpit | Hộp thư thử nghiệm | không có |
 
 Nguyên tắc thiết kế:
@@ -81,19 +83,42 @@ Nguyên tắc thiết kế:
 
 ## Yêu cầu
 
-- Docker Desktop (Compose v2).
-- Khoảng 4 GB RAM trống cho SQL Server.
-- Cổng `8080` (website) và `8025` (Mailpit) chưa bị chương trình khác dùng.
-- Để chạy trên tên miền: một tên miền đã thêm vào Cloudflare (tài khoản miễn phí là đủ).
+**Bắt buộc**
+
+| Thứ cần có | Ghi chú |
+|---|---|
+| **Docker Desktop** (Compose v2) | Windows: bật WSL2 backend. Kiểm tra bằng `docker compose version` |
+| **RAM** | Khoảng **6 GB** trống cho cả hệ thống (riêng SQL Server cần tối thiểu 2 GB, khuyến nghị 4 GB) |
+| **Ổ đĩa** | Khoảng 10 GB trống cho image và dữ liệu |
+| **Cổng `8080` và `8025`** | Chưa bị chương trình khác dùng (website và Mailpit) |
+| **Mạng Internet** | Lần build đầu tải thư viện cho 6 ngôn ngữ; lúc chạy cần cho Hugging Face, Gemini, SePay nếu dùng |
+| **Git** | Để tải source |
+| **Bash + openssl** | Chỉ để chạy `generate_env.sh`. Windows dùng Git Bash. Nếu không có, tự sao chép `.env.example` thành `.env` và điền tay |
+
+**Tùy chọn**
+
+| Thứ cần có | Dùng để |
+|---|---|
+| Python 3.10+ trên máy (không phải trong Docker) | Chạy `database/sao_luu.py` để sao lưu dữ liệu |
+| Tên miền trên Cloudflare (gói miễn phí) | Đưa web ra Internet bằng HTTPS |
+| Tài khoản SePay và tài khoản ngân hàng | Tự xác nhận chuyển khoản |
+| Khóa Gemini (miễn phí) | Chatbot thông minh hơn |
+| Gmail Mật khẩu ứng dụng hoặc SMTP | Gửi email thật (mặc định email vào Mailpit) |
 
 ## Chạy dự án
 
-### Lần đầu
+### Chạy nhanh (lần đầu, máy mới)
 
 ```bash
-./generate_env.sh              # sinh .env với mật khẩu và khóa ngẫu nhiên (hoặc sao chép .env.example thành .env)
-# mở .env, điền NGAN_HANG_*, TEN_CUA_HANG, WEB_URL (xem phần Cấu hình)
-docker compose up -d --build   # lần đầu mất vài phút vì phải tải thư viện
+git clone <địa-chỉ-repo> BHDFashionStore
+cd BHDFashionStore
+
+./generate_env.sh              # sinh .env với mật khẩu và khóa ngẫu nhiên
+                               # (hoặc: cp .env.example .env rồi tự thay các giá trị __MAT_KHAU__, __KHOA__, __APP_KEY__)
+# mở .env, điền tối thiểu NGAN_HANG_*, TEN_CUA_HANG, WEB_URL (xem phần Cấu hình)
+
+docker compose up -d --build   # lần đầu mất 10-20 phút vì phải build 6 dịch vụ
+docker compose ps              # đợi tới khi các dịch vụ ở trạng thái running/healthy
 ```
 
 Sau khi chạy xong:
@@ -101,10 +126,20 @@ Sau khi chạy xong:
 | Địa chỉ | Nội dung |
 |---|---|
 | http://localhost:8080 | Cửa hàng |
-| http://localhost:8080/admin | Trang quản trị |
-| http://localhost:8025 | Mailpit (hộp thư thử nghiệm) |
+| http://localhost:8080/admin | Trang quản trị (cần [tạo tài khoản quản trị](#tạo-tài-khoản-quản-trị)) |
+| http://localhost:8025 | Mailpit (hộp thư thử nghiệm, nhận email xác thực/đơn hàng) |
 
-`csdl_khoi_tao` tự tạo CSDL, bảng và tài khoản dịch vụ. CSDL mới tạo ra **trống**: chưa có danh mục và sản phẩm. Bạn tạo trong trang quản trị hoặc nạp từ file CSV (xem [Dữ liệu sản phẩm](#dữ-liệu-sản-phẩm)).
+### Dữ liệu có sẵn sau khi chạy
+
+`csdl_khoi_tao` tự chọn một trong ba cách, theo thứ tự ưu tiên (chỉ áp dụng khi SQL Server chưa có CSDL):
+
+| Điều kiện | Kết quả |
+|---|---|
+| Có đủ 6 file `database/backup/ThoiTrang_*.bak` | **Khôi phục toàn bộ**: sản phẩm, tài khoản, đơn hàng, giỏ hàng, thanh toán, thông báo (và ảnh upload nếu có `anh_san_pham.tar.gz`) |
+| Không có backup, có `database/data/san_pham.json` (có sẵn trong repo) | Tạo CSDL trống rồi **nạp 490 sản phẩm** (danh mục, biến thể, ảnh, tồn kho). Chưa có tài khoản, đơn hàng |
+| Không có cả hai | Tạo CSDL trống, tự thêm dữ liệu trong trang quản trị |
+
+Đặt `NAP_DU_LIEU=0` cho dịch vụ `csdl_khoi_tao` nếu cố ý muốn bỏ qua bước nạp sản phẩm. Chi tiết và cách chuyển dữ liệu sang máy khác ở mục [Dữ liệu và chuyển sang máy khác](#dữ-liệu-và-chuyển-sang-máy-khác).
 
 ### Các lần sau
 
@@ -195,7 +230,7 @@ Xem [Chuyển khoản và webhook SePay](#chuyển-khoản-và-webhook-sepay). U
 ### Chuyển sang máy khác
 
 - Cần có file `.env` (không nằm trong git) và build lại trên máy mới (`--build`) vì `WEB_URL` được nhúng lúc build.
-- Dữ liệu nằm trong Docker volume trên máy cũ (`sqlserver_du_lieu`, `anh_san_pham`, `khoa_jwt`). Máy mới bắt đầu với CSDL trống, trừ khi bạn sao lưu và khôi phục các volume này.
+- Dữ liệu không đi theo git: xem [Dữ liệu và chuyển sang máy khác](#dữ-liệu-và-chuyển-sang-máy-khác).
 - **Chỉ chạy `cloudflared` ở một máy tại một thời điểm.** Hai máy dùng chung token sẽ cùng nhận traffic, khách có lúc vào máy này, có lúc vào máy kia với hai CSDL khác nhau. Hãy tắt tunnel ở máy cũ (`docker compose --profile tunnel down`) trước khi bật ở máy mới.
 
 ## Tạo tài khoản quản trị
@@ -232,24 +267,6 @@ Ghi chú:
 - Trang **Ưu đãi** hiển thị các mã giảm giá được tick "Hiển thị công khai ở trang Ưu đãi" và các sản phẩm có giá bán thấp hơn giá niêm yết.
 - Trang **Liên hệ** đọc thông tin từ các biến `LIEN_HE_*`. Biểu mẫu hiện mở ứng dụng email của khách với nội dung điền sẵn; chưa có hộp thư nhận tin trên máy chủ.
 - Màu sắc và độ bo góc chỉnh tập trung ở khối `:root` trong `frontend/src/app/globals.css`.
-
-### Dữ liệu sản phẩm
-
-Thư mục `database/data/` chứa dữ liệu sản phẩm dạng CSV, tổ chức theo thư mục chính là danh mục:
-
-```
-database/data/
-  Thời Trang Nam/   Áo Nam/ (áo thun, polo, sơ mi, khoác gió, phao, hoodie, len, vest...)
-                    Quần Nam/ (âu, jeans, kaki, short)
-  Thời Trang Nữ/    Áo Nữ/  Quần Nữ/  Váy Nữ/
-```
-
-- Thư mục cấp 1 là danh mục cha, thư mục cấp 2 là danh mục con. Mỗi file CSV là một nhóm sản phẩm (khoảng 490 sản phẩm).
-- Cột CSV: `name, current_price_vnd, original_price_vnd, product_url, image_url, color_id, size_id`.
-- **Giá**: `GiaGoc` lấy từ `original_price_vnd` (trống thì dùng `current_price_vnd`) và `GiaBan` đặt bằng `GiaGoc`, tức bán đúng giá gốc, chưa giảm giá. Muốn giảm giá, sửa `GiaBan` trong trang quản trị.
-- **Ảnh** dùng trực tiếp `image_url` (ô ảnh trong admin chấp nhận `https://...`).
-- **Biến thể** (size, màu, mã màu, SKU, ảnh theo màu) không có trong CSV mà lấy từ trang `product_url` của từng sản phẩm. Tồn kho là số giả định (còn hàng = 20), hãy cập nhật tồn kho thật trong admin.
-- Repo hiện **chưa kèm script nạp** các file này vào CSDL; dữ liệu đã nạp trực tiếp vào `ThoiTrang_SanPham` trên máy phát triển.
 
 ## Các trang của website
 
@@ -439,6 +456,78 @@ Nếu log của `thongbao` báo `534 5.7.9 Application-specific password require
 
 Khi chạy thật, nên dùng dịch vụ gửi email chuyên dụng và cấu hình SPF/DKIM để email không rơi vào spam.
 
+## Dữ liệu và chuyển sang máy khác
+
+Dữ liệu thật của cửa hàng nằm ở **hai nơi**, đều là Docker volume chứ không phải file trong thư mục dự án:
+
+| Nơi lưu | Nội dung | Có trong git không |
+|---|---|---|
+| Volume `sqlserver_du_lieu` | 6 CSDL: sản phẩm, tài khoản, đơn hàng, giỏ hàng, thanh toán, thông báo | Không |
+| Volume `anh_san_pham` | Ảnh sản phẩm tải lên qua trang quản trị | Không |
+
+Vì vậy `git clone` sang máy khác chỉ đem được **code và dữ liệu mẫu**, không đem được dữ liệu đang chạy. Có ba mức, chọn theo nhu cầu:
+
+| Muốn chuyển | Dùng | File |
+|---|---|---|
+| Chỉ danh mục và sản phẩm | Dữ liệu sản phẩm có sẵn trong repo | `database/data/san_pham.json` |
+| Xem hoặc sửa sản phẩm bằng Excel | Bản CSV | `database/data/san_pham_day_du.csv` |
+| **Tất cả**: sản phẩm, tài khoản, đơn hàng, ảnh upload | Sao lưu và khôi phục | `database/backup/` |
+
+### 1. Dữ liệu sản phẩm (`san_pham.json`)
+
+File JSON gồm đủ cột và giữ nguyên ID của các bảng `DanhMuc`, `BoSuuTap`, `SanPham`, `BienTheSanPham`, `HinhAnhSanPham`, `BoSuuTapSanPham`, `LichSuTonKho` (hiện 490 sản phẩm, 5.408 biến thể). Không gồm đánh giá, yêu thích, banner, tài khoản, đơn hàng.
+
+- **Nạp**: tự động. Khi `ThoiTrang_SanPham` còn trống và có file này, `csdl_khoi_tao` nạp từ đó. Không ghi đè nếu đã có sản phẩm.
+- **Xuất lại** sau khi sửa sản phẩm trong admin (chạy ở thư mục gốc dự án, khi Docker đang chạy):
+
+```bash
+# Git Bash trên Windows: thêm MSYS_NO_PATHCONV=1 ở đầu lệnh. Linux/macOS dùng $(pwd) thay cho $(pwd -W)
+docker compose run --rm --no-deps -v "$(pwd -W)/database:/sql" csdl_khoi_tao python san_pham_io.py xuat   # ghi san_pham.json
+docker compose run --rm --no-deps -v "$(pwd -W)/database:/sql" csdl_khoi_tao python san_pham_io.py csv    # ghi san_pham_day_du.csv
+```
+
+`san_pham_day_du.csv` mỗi dòng là một biến thể, kèm đủ cột sản phẩm, danh mục, ảnh (nhiều ảnh nối bằng `|`), mã hóa UTF-8 có BOM nên mở thẳng bằng Excel. File này để xem và sửa, **không có lệnh nạp ngược**.
+
+### 2. Sao lưu và khôi phục toàn bộ
+
+**Trên máy gốc**, khi `docker compose up` đang chạy (cần Python trên máy):
+
+```bash
+python database/sao_luu.py
+```
+
+Lệnh ghi vào `database/backup/`: 6 file `ThoiTrang_*.bak` và `anh_san_pham.tar.gz`.
+
+**Trên máy mới**: copy repo kèm thư mục `database/backup/`, tạo `.env`, rồi `docker compose up -d --build`. `csdl_khoi_tao` thấy chưa có CSDL và có đủ 6 file `.bak` thì khôi phục từ đó rồi nối lại các tài khoản SQL `dv_*`; dịch vụ `khoi_phuc_anh` giải nén ảnh vào volume nếu volume còn trống.
+
+Lưu ý quan trọng:
+
+- Chỉ khôi phục khi máy mới **chưa có CSDL**. Máy đã chạy rồi thì phải xóa volume `sqlserver_du_lieu` (và `anh_san_pham` nếu cần) trước, nghĩa là mất dữ liệu hiện có.
+- Backup là **ảnh chụp tại thời điểm sao lưu**. Dữ liệu phát sinh sau đó không tự đồng bộ; muốn cập nhật phải sao lưu lại và chép bản mới.
+- Phiên đăng nhập cũ không còn dùng được ở máy mới (khóa JWT sinh lại). Email và mật khẩu của người dùng vẫn dùng được.
+- **Backup chứa dữ liệu cá nhân thật** (email, số điện thoại, địa chỉ, mã băm mật khẩu, đơn hàng). Chỉ để trong repo **private** hoặc chép tay; **không đưa lên repo công khai**. Nếu không muốn commit, thêm `database/backup/*.bak` và `database/backup/*.tar.gz` vào `.gitignore` rồi chép riêng.
+- Đây không phải đồng bộ liên tục giữa hai máy đang chạy. Hai máy chạy song song sẽ có hai CSDL khác nhau; muốn dùng chung dữ liệu cần dùng chung một SQL Server.
+- Muốn sao lưu thủ công một CSDL, xem [Sao lưu thủ công](#sao-lưu-thủ-công).
+
+### 3. Dữ liệu gốc (CSV theo danh mục) và script nạp
+
+Đây là nguồn ban đầu, chỉ cần khi muốn tạo lại `san_pham.json` từ đầu:
+
+```
+database/data/
+  Thời Trang Nam/   Áo Nam/ (áo thun, polo, sơ mi, khoác gió, phao, hoodie, len, vest...)
+                    Quần Nam/ (âu, jeans, kaki, short)
+  Thời Trang Nữ/    Áo Nữ/  Quần Nữ/  Váy Nữ/
+  bien_the.json     Ảnh chụp biến thể (size, màu, mã màu, SKU, ảnh theo màu) của 489/490 sản phẩm
+```
+
+- Thư mục cấp 1 là danh mục cha, cấp 2 là danh mục con; sản phẩm gắn vào danh mục con. Mỗi file CSV là một nhóm sản phẩm (tổng 490 sản phẩm).
+- Cột CSV: `name, current_price_vnd, original_price_vnd, product_url, image_url, color_id, size_id`.
+- **Giá**: `GiaGoc` lấy từ `original_price_vnd` (trống thì dùng `current_price_vnd`), `GiaBan` đặt bằng `GiaGoc`, tức chưa giảm giá. Muốn giảm giá, sửa `GiaBan` trong trang quản trị.
+- **Ảnh** dùng trực tiếp `image_url` và ảnh theo màu (đều là link ngoài tới CDN của Yody).
+- **Biến thể** không có trong CSV mà lấy từ trang `product_url`; kết quả đã lưu sẵn trong `bien_the.json` nên nạp không cần mạng. **Tồn kho là số giả định** (mỗi biến thể 20), hãy cập nhật tồn kho thật trong admin.
+- `database/seed_products.py` đọc CSV và `bien_the.json` để nạp. Muốn tải lại biến thể từ trang nguồn: `python database/seed_products.py --xuat-snapshot`. Một sản phẩm đã bị nguồn gỡ (404) nên không có trong snapshot và bị bỏ qua.
+
 ## Cơ sở dữ liệu
 
 SQL Server chạy trong container `sqlserver`. Dữ liệu nằm trong Docker volume `sqlserver_du_lieu`, không phải một file trong thư mục dự án. Tắt máy, tắt Docker hay `docker compose stop/down` đều không làm mất dữ liệu.
@@ -449,7 +538,7 @@ Volume của dự án:
 |---|---|
 | `sqlserver_du_lieu` | Dữ liệu SQL Server |
 | `anh_san_pham` | Ảnh sản phẩm tải lên |
-| `khoa_jwt` | Khóa JWT (sinh tự động) |
+| `khoa_jwt` | Khóa JWT (sinh tự động, không cần sao lưu) |
 
 Script tạo CSDL nằm trong `database/`. Các file `03` và `04` tự bỏ qua nếu bảng đã có, nên nâng cấp một CSDL cũ chỉ cần chạy lại `csdl_khoi_tao` (`docker compose up -d csdl_khoi_tao`) hoặc chạy tay file SQL tương ứng:
 
@@ -459,8 +548,11 @@ Script tạo CSDL nằm trong `database/`. Các file `03` và `04` tự bỏ qua
 | `02_service_accounts.sql` | Tạo tài khoản SQL cho từng dịch vụ |
 | `03_body_measurements.sql` | Bảng số đo cơ thể và giới tính, dùng để gợi ý size (idempotent, chạy lại an toàn) |
 | `04_tin_tuc.sql` | Bảng `TinTuc` (trong `ThoiTrang_SanPham`) cho mục Tin tức |
-| `data/` | Dữ liệu sản phẩm CSV theo danh mục (xem [Dữ liệu sản phẩm](#dữ-liệu-sản-phẩm)) |
-| `init_db.py` | Chạy các file SQL trên (do `csdl_khoi_tao` gọi) |
+| `data/` | Dữ liệu sản phẩm: CSV gốc, `bien_the.json`, `san_pham.json`, `san_pham_day_du.csv` (xem [Dữ liệu và chuyển sang máy khác](#dữ-liệu-và-chuyển-sang-máy-khác)) |
+| `init_db.py` | Do `csdl_khoi_tao` chạy: khôi phục từ backup hoặc chạy các file SQL trên, rồi nạp sản phẩm |
+| `san_pham_io.py` | Xuất/nạp toàn bộ dữ liệu sản phẩm ra `san_pham.json` và `san_pham_day_du.csv` |
+| `seed_products.py` | Nạp sản phẩm từ CSV và `bien_the.json`, hoặc tạo lại `bien_the.json` |
+| `sao_luu.py` | Chạy trên máy: sao lưu 6 CSDL và ảnh upload vào `backup/` |
 
 ### Xem dữ liệu bằng công cụ có giao diện
 
@@ -475,16 +567,16 @@ Script tạo CSDL nằm trong `database/`. Các file `03` và `04` tự bỏ qua
 docker compose exec sqlserver bash -c '/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -d ThoiTrang_SanPham -Q "SELECT TOP 10 * FROM dbo.SanPham"'
 ```
 
-### Sao lưu và khôi phục
+### Sao lưu thủ công
 
-Dự án **không có sao lưu tự động**. Ví dụ sao lưu một CSDL ra file rồi chép ra khỏi container:
+Dự án **không có sao lưu tự động**; `python database/sao_luu.py` chỉ chạy khi bạn gọi (xem [Dữ liệu và chuyển sang máy khác](#dữ-liệu-và-chuyển-sang-máy-khác)). Ví dụ sao lưu tay một CSDL ra file rồi chép ra khỏi container:
 
 ```bash
 docker compose exec sqlserver bash -c '/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -Q "BACKUP DATABASE ThoiTrang_DonHang TO DISK = N'"'"'/var/opt/mssql/backup_donhang.bak'"'"' WITH INIT"'
 docker compose cp sqlserver:/var/opt/mssql/backup_donhang.bak ./backup_donhang.bak
 ```
 
-Lặp lại cho cả 6 CSDL, và sao lưu thêm volume `anh_san_pham` và `khoa_jwt`. Hãy **thử khôi phục** ít nhất một lần để chắc bản sao lưu dùng được.
+Lặp lại cho cả 6 CSDL, và sao lưu thêm volume `anh_san_pham`. Hãy **thử khôi phục** ít nhất một lần để chắc bản sao lưu dùng được.
 
 ## Lệnh Docker hay dùng
 
@@ -513,6 +605,10 @@ docker compose logs cloudflared
 | Email gửi vào Mailpit nhưng không thấy trong Gmail | `MAIL_HOST` vẫn là `mailpit` | Đổi sang SMTP thật |
 | Trang thanh toán chuyển khoản chỉ có số tiền và đồng hồ, không có QR | Đơn đã hết hạn, hoặc `NGAN_HANG_BIN` / `NGAN_HANG_SO_TAI_KHOAN` trống | Đặt đơn mới và thanh toán trong thời gian giữ hàng; kiểm tra các biến `NGAN_HANG_*` |
 | Chuyển khoản xong nhưng đơn không tự xác nhận | Webhook của SePay không tới được máy chủ, hoặc bị từ chối | Làm theo danh sách kiểm tra ngay bên dưới bảng này |
+| Máy mới chạy xong nhưng không có sản phẩm | `database/data/san_pham.json` thiếu, hoặc CSDL đã tồn tại từ trước nên bước nạp bị bỏ qua | Xem `docker compose logs csdl_khoi_tao`. Muốn nạp lại từ đầu thì xóa volume `sqlserver_du_lieu` (mất dữ liệu hiện có) rồi `docker compose up -d` |
+| Máy mới có sản phẩm nhưng không có tài khoản, đơn hàng | Không có đủ 6 file `database/backup/ThoiTrang_*.bak` | Chạy `python database/sao_luu.py` ở máy gốc rồi chép `database/backup/` sang; chi tiết ở [Dữ liệu và chuyển sang máy khác](#dữ-liệu-và-chuyển-sang-máy-khác) |
+| `csdl_khoi_tao` báo "Chỉ có N/6 CSDL: trạng thái dở dang" | Lần chạy trước bị ngắt giữa chừng | Xóa volume `sqlserver_du_lieu` rồi chạy lại |
+| Ảnh sản phẩm không hiện | Link ngoài tới CDN của Yody hỏng hoặc bị chặn; hoặc chưa khôi phục `anh_san_pham` | Kiểm tra mạng; xem `docker compose logs khoi_phuc_anh` |
 | Web báo 502 Bad Gateway sau khi build lại | Nginx còn giữ địa chỉ cũ của container đã tạo lại | `docker compose restart gateway` |
 | Vào được `localhost:8080` nhưng không vào được tên miền | Chưa chạy profile `tunnel`, hoặc chưa thêm route cho tunnel | `docker compose --profile tunnel up -d`; kiểm tra `docker compose logs cloudflared` và Public hostname trên Cloudflare (URL `http://gateway:80`) |
 | Tạo hostname trên Cloudflare báo trùng bản ghi DNS | Địa chỉ đó đã trỏ về nơi khác | Dùng subdomain khác hoặc xóa bản ghi DNS cũ |
@@ -539,8 +635,12 @@ gateway/
   nginx.conf              Cổng vào, giới hạn tốc độ, ảnh tĩnh, webhook
 database/
   01_create_fashion_db.sql, 02_service_accounts.sql, 03_body_measurements.sql, 04_tin_tuc.sql
-  init_db.py              Trình khởi tạo CSDL
-  data/                   Dữ liệu sản phẩm CSV theo danh mục (Nam/Nữ -> Áo/Quần/Váy)
+  init_db.py              Trình khởi tạo CSDL (tạo/khôi phục CSDL, nạp sản phẩm)
+  san_pham_io.py          Xuất/nạp dữ liệu sản phẩm (JSON, CSV)
+  seed_products.py        Nạp sản phẩm từ CSV + bien_the.json
+  sao_luu.py              Sao lưu toàn bộ dữ liệu vào backup/
+  data/                   CSV gốc theo danh mục, bien_the.json, san_pham.json, san_pham_day_du.csv
+  backup/                 Bản sao lưu .bak và ảnh upload (chứa dữ liệu thật, chỉ để repo private)
 service/
   userservice/            Python · FastAPI
   productservice/         C# · ASP.NET Core
@@ -581,7 +681,7 @@ Việc cần tự giữ an toàn: `.env` chứa mật khẩu SQL, khóa nội b�
 - [ ] HTTPS: đã có sẵn khi chạy qua Cloudflare Tunnel; nhớ đặt `WEB_URL=https://…` và `COOKIE_SECURE=true`. Nếu không dùng tunnel, đặt Cloudflare hoặc Let's Encrypt phía trước Nginx.
 - [ ] Máy chạy Docker phải luôn bật, hoặc chuyển sang VPS để chạy 24/7.
 - [ ] Đổi SMTP sang dịch vụ thật, bỏ dịch vụ `mailpit`, cấu hình SPF/DKIM.
-- [ ] **Sao lưu** volume `sqlserver_du_lieu`, `anh_san_pham`, `khoa_jwt` hằng ngày, chép ra ngoài máy chủ và thử khôi phục. CSDL ở chế độ FULL nên cần sao lưu log định kỳ.
+- [ ] **Sao lưu** volume `sqlserver_du_lieu` và `anh_san_pham` hằng ngày (`database/sao_luu.py`), chép ra ngoài máy chủ và thử khôi phục. CSDL ở chế độ FULL nên cần sao lưu log định kỳ.
 - [ ] Chỉ mở cổng 80/443 (hoặc không mở gì nếu dùng tunnel). Không mở 1433 và 8025 ra Internet.
 - [ ] Chạy thử trọn luồng: đặt COD, đặt chuyển khoản (chuyển thật số tiền nhỏ), hủy đơn, hết hạn giữ hàng, đổi/trả, quên mật khẩu.
 - [ ] Kiểm tra `NGAN_HANG_*` là tài khoản thật, webhook SePay trỏ đúng tên miền và xác thực khớp.
@@ -602,9 +702,10 @@ Việc cần tự giữ an toàn: `.env` chứa mật khẩu SQL, khóa nội b�
 - **Xác nhận chuyển khoản phụ thuộc vào webhook của SePay.** Nếu SePay không gửi (cấu hình bộ lọc sai, tunnel rớt, máy tắt), đơn không tự xác nhận và phải xác nhận thủ công ở trang quản trị.
 - **Hoàn tiền thực hiện thủ công**, hệ thống không tự gọi API ngân hàng.
 - **Biểu mẫu Liên hệ** chỉ mở ứng dụng email của khách, chưa có hộp thư nhận tin trên máy chủ.
-- **Dữ liệu sản phẩm là bản sao từ nguồn bên ngoài** (giá, ảnh dùng link ngoài, tồn kho giả định). Ảnh trỏ về máy chủ nguồn nên có thể hỏng nếu nguồn đổi; cần kiểm tra quyền sử dụng nội dung trước khi bán thật.
+- **Dữ liệu sản phẩm mẫu là bản sao từ nguồn bên ngoài** (giá, ảnh dùng link ngoài, tồn kho giả định 20). Ảnh trỏ về máy chủ nguồn nên có thể hỏng nếu nguồn đổi; cần kiểm tra quyền sử dụng nội dung trước khi bán thật.
 - **Mục Tin tức chỉ có văn bản thuần**, chưa có trình soạn thảo định dạng.
 - **Chạy trên máy cá nhân** thì web chỉ hoạt động khi máy bật; không có dự phòng.
-- **Không có sao lưu tự động**, xem phần [Sao lưu và khôi phục](#sao-lưu-và-khôi-phục).
+- **Không có sao lưu tự động**; có script sao lưu chạy tay, xem [Dữ liệu và chuyển sang máy khác](#dữ-liệu-và-chuyển-sang-máy-khác).
+- **Chuyển máy không phải đồng bộ liên tục**: khôi phục chỉ chạy khi máy mới chưa có CSDL, và dữ liệu là ảnh chụp lúc sao lưu.
 - **Tên API và CSDL bằng tiếng Việt** không dấu, trong khi tên file, thư mục và URL trang web bằng tiếng Anh. Muốn đổi cả API thì phải sửa đồng bộ giao diện và các dịch vụ.
 - Slug của trang chính sách (`van-chuyen`, `doi-tra`…) vẫn bằng tiếng Việt không dấu.
