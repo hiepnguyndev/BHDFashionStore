@@ -1,51 +1,49 @@
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { tenCuaHang } from '@/lib/api';
+import { layCauHinhPhapLy, noiDungPhapLy, NGAY_CAP_NHAT } from '@/lib/phap-ly';
 
-// Nội dung mẫu. Cửa hàng PHẢI rà soát, điền thông tin pháp nhân thật và điều chỉnh theo quy định hiện hành trước khi mở bán.
-const NOI_DUNG: Record<string, { tieuDe: string; doan: [string, string][] }> = {
-  'doi-tra': { tieuDe: 'Chính sách đổi trả', doan: [
-    ['Thời hạn', 'Bạn có thể yêu cầu đổi hoặc trả hàng trong vòng 7 ngày kể từ khi đơn được giao thành công, tại mục "Đơn hàng của tôi".'],
-    ['Điều kiện', 'Sản phẩm còn nguyên tem mác, chưa qua sử dụng hoặc giặt, còn đầy đủ phụ kiện. Sản phẩm lỗi do nhà sản xuất hoặc giao sai được đổi/trả theo quy định.'],
-    ['Hoàn tiền', 'Sau khi nhận và kiểm tra hàng trả, cửa hàng hoàn tiền theo hình thức phù hợp. Thời gian hoàn tiền phụ thuộc ngân hàng.'],
-  ] },
-  'van-chuyen': { tieuDe: 'Chính sách vận chuyển', doan: [
-    ['Phạm vi', 'Giao hàng toàn quốc qua các đơn vị vận chuyển đối tác.'],
-    ['Phí vận chuyển', 'Phí được hiển thị khi đặt hàng. Đơn đạt giá trị tối thiểu theo chương trình hiện hành được miễn phí vận chuyển.'],
-    ['Thời gian', 'Thời gian giao dự kiến phụ thuộc khu vực và đơn vị vận chuyển; bạn sẽ nhận email cập nhật khi trạng thái đơn thay đổi.'],
-  ] },
-  'thanh-toan': { tieuDe: 'Chính sách thanh toán', doan: [
-    ['Hình thức', 'Thanh toán khi nhận hàng (COD) hoặc chuyển khoản ngân hàng qua mã QR.'],
-    ['Thời gian giữ đơn', 'Với đơn thanh toán trước, hàng được giữ trong thời gian giới hạn; quá hạn mà chưa thanh toán đơn sẽ tự hủy. Nếu bạn đã chuyển tiền sau khi đơn hủy, cửa hàng sẽ kiểm tra và hoàn tiền.'],
-    ['Bảo mật', 'Cửa hàng không lưu thông tin thẻ của bạn. Giao dịch thẻ do cổng thanh toán xử lý.'],
-  ] },
-  'dieu-khoan': { tieuDe: 'Điều khoản sử dụng', doan: [
-    ['Chấp thuận', 'Khi tạo tài khoản hoặc đặt hàng, bạn đồng ý với các điều khoản này và các chính sách liên quan được đăng trên website.'],
-    ['Thông tin sản phẩm và giá', 'Cửa hàng nỗ lực hiển thị chính xác thông tin sản phẩm. Giá và tồn kho có thể thay đổi; đơn hàng chỉ được xác nhận khi hệ thống ghi nhận thành công.'],
-    ['Trách nhiệm tài khoản', 'Bạn chịu trách nhiệm bảo mật mật khẩu và các hoạt động trong tài khoản của mình.'],
-  ] },
-  'bao-mat': { tieuDe: 'Chính sách bảo vệ dữ liệu cá nhân', doan: [
-    ['Dữ liệu thu thập', 'Họ tên, email, số điện thoại, địa chỉ giao hàng và lịch sử đơn hàng, chỉ để xử lý đơn, chăm sóc khách hàng và thực hiện nghĩa vụ pháp lý.'],
-    ['Chia sẻ', 'Dữ liệu chỉ chia sẻ với đơn vị vận chuyển và cổng thanh toán ở mức cần thiết để hoàn tất đơn hàng, hoặc khi pháp luật yêu cầu.'],
-    ['Quyền của bạn', 'Bạn có thể xem, chỉnh sửa, tải về dữ liệu và yêu cầu xóa tài khoản ngay trong mục "Tài khoản". Dữ liệu đơn hàng có thể được giữ theo quy định về kế toán, thuế.'],
-  ] },
-  'lien-he': { tieuDe: 'Thông tin cửa hàng', doan: [
-    ['Đơn vị', `${tenCuaHang} — [điền tên pháp nhân / hộ kinh doanh, mã số thuế, địa chỉ trụ sở]`],
-    ['Liên hệ', '[điền email, số điện thoại, giờ làm việc]'],
-    ['Lưu ý', 'Đây là trang mẫu: chủ cửa hàng cần điền thông tin thật theo quy định về thông tin cửa hàng trên website thương mại điện tử.'],
-  ] },
-};
+// Số liệu và thông tin pháp nhân đọc lúc chạy từ biến môi trường (xem .env), không cần build lại khi đổi.
+export const dynamic = 'force-dynamic';
 
 type Ngu = { params: Promise<{ slug: string }> };
-export async function generateMetadata({ params }: Ngu): Promise<Metadata> { const { slug } = await params; return { title: NOI_DUNG[slug]?.tieuDe || 'Chính sách' }; }
+const cauHinh = () => layCauHinhPhapLy(process.env, tenCuaHang);
+
+export async function generateMetadata({ params }: Ngu): Promise<Metadata> {
+  const { slug } = await params;
+  return { title: noiDungPhapLy(slug, cauHinh())?.tieuDe || 'Chính sách' };
+}
+
+const LIEN_KET: [string, string][] = [
+  ['doi-tra', 'Đổi trả'], ['van-chuyen', 'Vận chuyển'], ['thanh-toan', 'Thanh toán'],
+  ['dieu-khoan', 'Điều khoản sử dụng'], ['bao-mat', 'Bảo vệ dữ liệu cá nhân'], ['lien-he', 'Thông tin cửa hàng'],
+];
+
+function NoiDung({ dong }: { dong: string[] }) {
+  const khoi: ({ ds: string[] } | { doan: string })[] = [];
+  for (const d of dong) {
+    if (d.startsWith('- ')) {
+      const cuoi = khoi[khoi.length - 1];
+      if (cuoi && 'ds' in cuoi) cuoi.ds.push(d.slice(2)); else khoi.push({ ds: [d.slice(2)] });
+    } else khoi.push({ doan: d });
+  }
+  return <>{khoi.map((k, i) => 'ds' in k ? <ul key={i}>{k.ds.map((x, j) => <li key={j}>{x}</li>)}</ul> : <p key={i}>{k.doan}</p>)}</>;
+}
+
 export default async function ChinhSach({ params }: Ngu) {
   const { slug } = await params;
-  const nd = NOI_DUNG[slug];
+  const nd = noiDungPhapLy(slug, cauHinh());
   if (!nd) notFound();
   return (
     <article className="bai-viet">
       <h1>{nd.tieuDe}</h1>
-      {nd.doan.map(([t, n]) => <section key={t}><h2>{t}</h2><p>{n}</p></section>)}
+      <p className="mo">{nd.moTa}</p>
+      <p className="nho">Cập nhật lần cuối: {NGAY_CAP_NHAT}</p>
+      {nd.muc.map((m) => <section key={m.tieuDe}><h2>{m.tieuDe}</h2><NoiDung dong={m.noiDung} /></section>)}
+      <nav className="nho" style={{ marginTop: 32, display: 'flex', flexWrap: 'wrap', gap: '6px 16px' }} aria-label="Chính sách khác">
+        {LIEN_KET.filter(([s]) => s !== slug).map(([s, t]) => <Link key={s} href={`/policies/${s}`}>{t}</Link>)}
+      </nav>
     </article>
   );
 }

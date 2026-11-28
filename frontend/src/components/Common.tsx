@@ -68,16 +68,4 @@ export function TheSanPham({ sp }: { sp: any }) {
   );
 }
 
-export function HopThoai({ tieuDe, dong, children, rong }: { tieuDe: string; dong: () => void; children: ReactNode; rong?: boolean }) {
-  return (
-    <div className="lop-phu" onMouseDown={(e) => { if (e.target === e.currentTarget) dong(); }} role="dialog" aria-modal="true" aria-label={tieuDe}>
-      <div className={'hop-thoai' + (rong ? ' rong' : '')}>
-        <div className="hang giua-hang" style={{ marginBottom: 12 }}>
-          <h2 style={{ margin: 0 }}>{tieuDe}</h2>
-          <button className="nut-icon" onClick={dong} aria-label="Đóng">✕</button>
-        </div>
-        {children}
-      </div>
-    </div>
-  );
-}
+export { default as HopThoai } from './HopThoai';

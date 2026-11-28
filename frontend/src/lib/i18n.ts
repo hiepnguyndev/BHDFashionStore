@@ -102,7 +102,7 @@ const EN: Record<string, string> = {
   'Áo thun nam dưới 300k': "Men's T-shirts under 300k", 'Váy nữ đang giảm giá': "Women's dresses on sale", 'Mình cao 1m70 nặng 65kg mặc size nào?': "I'm 170 cm and 65 kg, which size should I wear?", 'Chính sách đổi trả': 'Returns policy',
   'Xin lỗi, trợ lý đang bận. Bạn thử lại sau ít phút hoặc dùng trang Liên hệ nhé.': 'Sorry, the assistant is busy. Please try again in a few minutes or use the Contact page.',
   // thử đồ bằng AI
-  '✨ Thử đồ bằng AI': '✨ AI virtual try-on', 'Thử đồ': 'Try on', 'Thử đồ: {ten}': 'Try on: {ten}', 'Tải ảnh lên': 'Upload photo', 'Dùng camera': 'Use camera', 'Chụp ảnh': 'Take photo',
+  'Thử đồ bằng AI': 'AI virtual try-on', 'Tải ảnh kết quả': 'Download result', 'Bấm để chọn ảnh': 'Click to choose a photo', 'JPG, PNG hoặc WebP': 'JPG, PNG or WebP', 'Thử đồ': 'Try on', 'Thử đồ: {ten}': 'Try on: {ten}', 'Tải ảnh lên': 'Upload photo', 'Dùng camera': 'Use camera', 'Chụp ảnh': 'Take photo',
   'Chọn ảnh khác': 'Choose another photo', 'Thử ảnh khác': 'Try another photo', 'Thử lại': 'Try again', 'Xong, xóa ảnh': 'Done, delete photos', 'Ảnh của bạn': 'Your photo', 'Kết quả AI': 'AI result',
   'Chọn ảnh toàn thân hoặc nửa người, đứng thẳng, rõ nét': 'Choose a full-body or half-body photo, standing straight and sharp',
   'Hiện hỗ trợ áo. Mặc áo ôm sát hoặc áo ngắn tay cho kết quả tốt hơn.': 'Tops only for now. Fitted or short-sleeved tops give better results.',

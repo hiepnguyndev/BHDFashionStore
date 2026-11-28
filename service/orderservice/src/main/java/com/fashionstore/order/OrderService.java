@@ -276,7 +276,7 @@ public class OrderService {
         if (maNguoiDung != null)
             ngoai.thongBaoTrongApp(maNguoiDung, "Đã nhận đơn " + maDonCuoi,
                     truc ? "Vui lòng thanh toán trong " + cau.hanThanhToanPhut() + " phút để giữ hàng." : "Cửa hàng sẽ sớm xác nhận đơn của bạn.",
-                    "/orders/" + maDonCuoi);
+                    "/account/orders/" + maDonCuoi);
 
         Map<String, Object> kq = new LinkedHashMap<>();
         kq.put("maDonHang", maDonHang);
@@ -520,7 +520,7 @@ public class OrderService {
         ngoai.guiEmail("CapNhatDonHang", (String) don.get("Email"), du, maDon);
         Object nd = don.get("MaNguoiDung");
         if (nd != null)
-            ngoai.thongBaoTrongApp(((Number) nd).intValue(), "Đơn " + maDon + ": " + TEN_TRANG_THAI.get(trangThaiMoi), ghiChu, "/orders/" + maDon);
+            ngoai.thongBaoTrongApp(((Number) nd).intValue(), "Đơn " + maDon + ": " + TEN_TRANG_THAI.get(trangThaiMoi), ghiChu, "/account/orders/" + maDon);
     }
 
     // ================================================================= hết hạn thanh toán (chạy định kỳ)

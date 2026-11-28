@@ -6,6 +6,7 @@ import { goi, LoiApi } from '@/lib/api';
 import { vnd } from '@/lib/format';
 import { Anh } from './Common';
 import { useT } from './Providers';
+import { IconChat, IconClose } from './Icons';
 
 type The = { slug: string; ten: string; gia: number; giaGoc?: number; anh?: string | null; conHang?: boolean };
 type Tin = { role: 'user' | 'assistant'; content: string; products?: The[]; links?: { ten: string; url: string }[] };
@@ -62,7 +63,7 @@ export default function ChatWidget() {
   return createPortal(
     <>
       <button type="button" className="chat-nut" onClick={() => setMo(!mo)} aria-label={mo ? t('Đóng trợ lý') : t('Mở trợ lý tư vấn')} aria-expanded={mo}>
-        {mo ? '✕' : '💬'}
+        {mo ? <IconClose size={24} /> : <IconChat size={26} />}
       </button>
       {mo && (
         <section className="chat-khung" role="dialog" aria-label={t('Trợ lý tư vấn')}>
