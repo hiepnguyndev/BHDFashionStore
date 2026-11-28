@@ -125,6 +125,7 @@ services:
       PHI_VAN_CHUYEN: ${PHI_VAN_CHUYEN:-30000}
       MIEN_PHI_VAN_CHUYEN_TU: ${MIEN_PHI_VAN_CHUYEN_TU:-500000}
       HAN_THANH_TOAN_PHUT: ${HAN_THANH_TOAN_PHUT:-15}
+      SO_NGAY_DOI_TRA: ${SO_NGAY_DOI_TRA:-7}
     volumes:
       - khoa_jwt:/khoa:ro
 
@@ -256,6 +257,14 @@ services:
       LIEN_HE_DIEN_THOAI: ${LIEN_HE_DIEN_THOAI:-}
       LIEN_HE_EMAIL: ${LIEN_HE_EMAIL:-}
       LIEN_HE_GIO_LAM_VIEC: ${LIEN_HE_GIO_LAM_VIEC:-}
+      PHAP_NHAN_TEN: ${PHAP_NHAN_TEN:-}
+      PHAP_NHAN_MST: ${PHAP_NHAN_MST:-}
+      PHAP_NHAN_GIAY_PHEP: ${PHAP_NHAN_GIAY_PHEP:-}
+      PHAP_NHAN_NGUOI_DAI_DIEN: ${PHAP_NHAN_NGUOI_DAI_DIEN:-}
+      PHI_VAN_CHUYEN: ${PHI_VAN_CHUYEN:-30000}
+      MIEN_PHI_VAN_CHUYEN_TU: ${MIEN_PHI_VAN_CHUYEN_TU:-500000}
+      HAN_THANH_TOAN_PHUT: ${HAN_THANH_TOAN_PHUT:-15}
+      SO_NGAY_DOI_TRA: ${SO_NGAY_DOI_TRA:-7}
       HOSTNAME: 0.0.0.0
 
   gateway:                          # Nginx: cổng vào duy nhất, giới hạn tốc độ, ảnh tĩnh, webhook thanh toán

@@ -180,6 +180,8 @@ File `.env` nằm cùng thư mục với `docker-compose.yml`. File này chứa 
 | SePay | `SEPAY_WEBHOOK_API_KEY`, `SEPAY_WEBHOOK_SECRET` | Xác thực webhook giao dịch ngân hàng. Nếu `SEPAY_WEBHOOK_SECRET` có giá trị thì **chỉ HMAC được chấp nhận** |
 | | `SEPAY_PG_MERCHANT_ID`, `SEPAY_PG_SECRET_KEY`, `SEPAY_PG_MOI_TRUONG` | Cổng thanh toán thẻ/ví (không bắt buộc, hiện không hiển thị ở trang đặt hàng) |
 | Email | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_SCHEME`, `MAIL_FROM_ADDRESS` | Cấu hình SMTP, mặc định gửi vào Mailpit |
+| Pháp lý | `PHAP_NHAN_TEN`, `PHAP_NHAN_MST`, `PHAP_NHAN_GIAY_PHEP`, `PHAP_NHAN_NGUOI_DAI_DIEN` | Thông tin pháp nhân hiện ở trang *Thông tin cửa hàng* và *Điều khoản sử dụng*. Để trống sẽ hiện "Đang cập nhật". Phải điền thật trước khi mở bán |
+| | `SO_NGAY_DOI_TRA` | Số ngày được gửi yêu cầu đổi/trả, mặc định 7. Dùng chung cho đơn hàng và Chính sách đổi trả |
 | Liên hệ | `LIEN_HE_DIA_CHI`, `LIEN_HE_DIEN_THOAI`, `LIEN_HE_EMAIL`, `LIEN_HE_GIO_LAM_VIEC` | Thông tin ở trang Liên hệ. Để trống sẽ hiện "Đang cập nhật" |
 | Chatbot / AI | `GEMINI_API_KEY`, `TRO_LY_LUOT_MOI_PHUT`, `TRO_LY_LUOT_LLM_MOI_NGAY` | Xem [Chatbot tư vấn](#chatbot-tư-vấn) |
 | | `HF_TOKEN`, `THU_DO_SPACES`, `THU_DO_LUOT_MOI_NGAY`, `THU_DO_GIU_KET_QUA_PHUT` | Xem [Thử đồ bằng AI](#thử-đồ-bằng-ai) |
@@ -255,7 +257,7 @@ Thứ tự gợi ý trong trang quản trị:
 3. **Banner**
 4. **Mã giảm giá** (tick "Hiển thị công khai" để hiện ở trang chủ và trang Ưu đãi)
 5. **Tin tức**: *Admin → Tin tức → Đăng bài* (tiêu đề, tóm tắt, ảnh bìa, nội dung, hẹn giờ đăng)
-6. **Chính sách**: sửa nội dung mẫu trong `frontend/src/app/(storefront)/policies/[slug]/page.tsx`
+6. **Chính sách và pháp lý**: nội dung nằm ở `frontend/src/lib/phap-ly.ts` (đổi trả, vận chuyển, thanh toán, điều khoản, bảo vệ dữ liệu cá nhân, thông tin cửa hàng). Phí ship, hạn đổi trả, hạn giữ hàng và thông tin liên hệ/pháp nhân tự lấy từ `.env`; hãy điền `PHAP_NHAN_*` và nhờ người có chuyên môn rà soát trước khi mở bán
 
 ### Đặt sản phẩm giảm giá
 
