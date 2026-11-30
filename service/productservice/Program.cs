@@ -796,6 +796,18 @@ qt.MapGet("/bo-suu-tap", async () =>
         @"SELECT c.*, (SELECT COUNT(*) FROM dbo.BoSuuTapSanPham x WHERE x.MaBoSuuTap = c.MaBoSuuTap) AS SoSanPham FROM dbo.BoSuuTap c ORDER BY c.MaBoSuuTap DESC")));
 });
 
+qt.MapDelete("/bo-suu-tap/{ma:int}", async (int ma) =>
+{
+    await using var db = Mo();
+    await db.OpenAsync();
+    await using var tx = (SqlTransaction)await db.BeginTransactionAsync();
+    await db.ExecuteAsync("DELETE FROM dbo.BoSuuTapSanPham WHERE MaBoSuuTap = @ma", new { ma }, tx);
+    var n = await db.ExecuteAsync("DELETE FROM dbo.BoSuuTap WHERE MaBoSuuTap = @ma", new { ma }, tx);
+    if (n == 0) return Kq.Loi(404, "Không tìm thấy bộ sưu tập.");
+    await tx.CommitAsync();
+    return Kq.Ok();
+});
+
 qt.MapGet("/bo-suu-tap/{ma:int}/san-pham", async (int ma) =>
 {
     await using var db = Mo();

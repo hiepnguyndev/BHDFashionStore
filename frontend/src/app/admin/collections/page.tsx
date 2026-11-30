@@ -35,7 +35,7 @@ export default function BoSuuTapQT() {
             {du.map((c) => (
               <tr key={c.maBoSuuTap}><td><b>{c.tenBoSuuTap}</b><div className="nho mo">{c.duongDan}</div></td><td>{c.soSanPham}</td>
                 <td><NhanTrangThai ma={c.hienThi ? 'HienThi' : 'An'} ten={c.hienThi ? 'Hiển thị' : 'Ẩn'} /></td>
-                <td className="hang" style={{ gap: 6, flexWrap: 'nowrap' }}><button className="nut vien nho" onClick={() => moGan(c)}>Chọn sản phẩm</button><button className="nut-chu" onClick={() => mo(c)}>Sửa</button></td></tr>))}
+                <td className="hang" style={{ gap: 6, flexWrap: 'nowrap' }}><button className="nut vien nho" onClick={() => moGan(c)}>Chọn sản phẩm</button><button className="nut-chu" onClick={() => mo(c)}>Sửa</button><button className="nut-chu" onClick={async () => { if (confirm(`Xóa bộ sưu tập "${c.tenBoSuuTap}"? Các sản phẩm bên trong không bị xóa.`) && await thucHien(() => goi('/api/quan-tri/bo-suu-tap/' + c.maBoSuuTap, { method: 'DELETE' }), 'Đã xóa bộ sưu tập.')) tai(); }}>Xóa</button></td></tr>))}
           </tbody></table></div>}
       </TrangThaiTai>
       {f && (
