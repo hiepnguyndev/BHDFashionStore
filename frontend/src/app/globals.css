@@ -375,6 +375,8 @@ html[data-theme='dark'] .khung-qr img, html[data-theme='dark'] .khung-qr canvas 
 /* ô mật khẩu có nút hiện/ẩn */
 .o-mat-khau { position: relative; display: block; }
 .o-mat-khau input { padding-right: 48px !important; }
+/* Edge tự thêm nút con mắt: ẩn đi để chỉ còn nút của trang */
+.o-mat-khau input::-ms-reveal, .o-mat-khau input::-ms-clear { display: none; }
 .nut-xem-mk { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 38px; height: 38px; display: grid; place-items: center; border: 0; background: transparent; color: var(--muc-nhat); border-radius: 50%; cursor: pointer; }
 .nut-xem-mk:hover { color: var(--cham); background: color-mix(in srgb, var(--cham) 10%, transparent); }
 .nut-xem-mk:focus-visible { outline: 2px solid var(--cham); }

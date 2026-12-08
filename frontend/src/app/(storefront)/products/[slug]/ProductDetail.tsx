@@ -102,7 +102,7 @@ export default function ProductDetail({ sanPham, hinhAnh, bienThe, choThuDo = fa
             <div className="chon-so-luong">
               <button type="button" aria-label={t('Giảm')} onClick={() => setSoLuong((v) => Math.max(1, v - 1))}>−</button>
               <span>{soLuong}</span>
-              <button type="button" aria-label={t('Tăng')} onClick={() => setSoLuong((v) => Math.min(bt?.conLai ?? 10, Math.min(10, v + 1)))}>+</button>
+              <button type="button" aria-label={t('Tăng')} onClick={() => setSoLuong((v) => Math.min(bt?.conLai ?? 5, Math.min(5, v + 1)))}>+</button>
             </div>
             <button className="nut co-dan" disabled={dangThem || (!!bt && bt.conLai <= 0)} onClick={() => themVaoGio(false)}>{dangThem ? t('Đang thêm…') : t('Thêm vào giỏ')}</button>
             <button className="nut vien tron" aria-label={yeuThich ? t('Bỏ yêu thích') : t('Yêu thích')} aria-pressed={yeuThich} onClick={doiYeuThich}>{yeuThich ? '♥' : '♡'}</button>

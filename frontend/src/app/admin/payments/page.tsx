@@ -4,9 +4,12 @@ import { useState } from 'react';
 import { HopThoai, NhanTrangThai } from '@/components/Common';
 import { PhanTrangQT, TrangQuanTri, TrangThaiTai, Truong, useTai, useThucHien } from '@/components/AdminCommon';
 import { goi } from '@/lib/api';
-import { ngayGio, TEN_PHUONG_THUC, TEN_TT_THANH_TOAN, vnd } from '@/lib/format';
+import { ngayGio, TEN_TT_THANH_TOAN, vnd } from '@/lib/format';
 
 type Tab = 'thanhToan' | 'hoanTien' | 'giaoDich';
+
+// Các kênh đang dùng ở trang đặt hàng
+const KENH: Record<string, string> = { COD: 'COD', VietQR: 'Chuyển khoản' };
 
 export default function ThanhToanQT() {
   const [tab, setTab] = useState<Tab>('thanhToan');
@@ -37,7 +40,7 @@ function DsThanhToan() {
   return (<>
     <form className="thanh-cong-cu" onSubmit={(e) => { e.preventDefault(); setTrang(1); setTk(tuKhoa.trim()); }}>
       <select className="o" value={trangThai} onChange={(e) => { setTrangThai(e.target.value); setTrang(1); }}><option value="">Mọi trạng thái</option>{Object.entries(TEN_TT_THANH_TOAN).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
-      <select className="o" value={kenh} onChange={(e) => { setKenh(e.target.value); setTrang(1); }}><option value="">Mọi kênh</option>{Object.keys(TEN_PHUONG_THUC).map((k) => <option key={k} value={k}>{k}</option>)}</select>
+      <select className="o" value={kenh} onChange={(e) => { setKenh(e.target.value); setTrang(1); }}><option value="">Mọi kênh</option>{Object.entries(KENH).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
       <input className="o" placeholder="Mã đơn / mã thanh toán…" value={tuKhoa} onChange={(e) => setTuKhoa(e.target.value)} /><button className="nut">Tìm</button>
     </form>
     <p className="nho mo">“Cần xử lý”: tiền về sai số tiền, về sau khi đơn hủy/hết hạn. Hãy đối chiếu sao kê rồi xác nhận hoặc tạo yêu cầu hoàn tiền.</p>
@@ -49,7 +52,7 @@ function DsThanhToan() {
             {du.danhSach.map((t: any) => (
               <tr key={t.maThanhToan}>
                 <td><Link className="nut-chu" href={'/admin/orders/' + t.maDonHienThi}>{t.maDonHienThi}</Link><div className="nho mo">{ngayGio(t.ngayTao)}</div></td>
-                <td>{t.kenhThanhToan}</td><td className="nho">{t.maThanhToanNganHang}</td><td>{vnd(t.soTien)}</td><td>{vnd(t.soTienDaNhan)}</td>
+                <td>{KENH[t.kenhThanhToan] || t.kenhThanhToan}</td><td className="nho">{t.maThanhToanNganHang}</td><td>{vnd(t.soTien)}</td><td>{vnd(t.soTienDaNhan)}</td>
                 <td><NhanTrangThai ma={t.trangThai} ten={TEN_TT_THANH_TOAN[t.trangThai]} /></td><td className="nho" style={{ maxWidth: 220 }}>{t.ghiChu}</td>
                 <td className="hang" style={{ gap: 4, flexWrap: 'nowrap' }}>
                   {['ChoThanhToan', 'HetHan', 'CanXuLy'].includes(t.trangThai) && t.kenhThanhToan !== 'COD' && <button className="nut nho" onClick={async () => { if (confirm(`Xác nhận ĐÃ NHẬN ${vnd(t.soTien)} cho đơn ${t.maDonHienThi}? Đơn sẽ chuyển sang chờ xác nhận.`) && await thucHien(() => goi(`/api/quan-tri/thanh-toan/${t.maThanhToan}/xac-nhan`, { method: 'POST', body: { ghiChu: 'Quản trị xác nhận thủ công' } }), 'Đã xác nhận.')) tai(); }}>Xác nhận đã nhận</button>}
@@ -88,7 +91,7 @@ function DsHoanTien() {
           {du.danhSach.length === 0 && <tr><td colSpan={6} className="giua mo">Không có yêu cầu hoàn tiền.</td></tr>}
           {du.danhSach.map((h: any) => (
             <tr key={h.maHoanTien}>
-              <td><Link className="nut-chu" href={'/admin/orders/' + h.maDonHienThi}>{h.maDonHienThi}</Link><div className="nho mo">{h.kenhThanhToan}</div></td>
+              <td><Link className="nut-chu" href={'/admin/orders/' + h.maDonHienThi}>{h.maDonHienThi}</Link><div className="nho mo">{KENH[h.kenhThanhToan] || h.kenhThanhToan}</div></td>
               <td><b>{vnd(h.soTien)}</b></td><td className="nho">{h.lyDo}</td>
               <td><NhanTrangThai ma={h.trangThai === 'TuChoi' ? 'TuChoi' : h.trangThai} ten={{ ChoXuLy: 'Chờ xử lý', DaHoan: 'Đã hoàn', TuChoi: 'Từ chối' }[h.trangThai as string]} />{h.maThamChieu && <div className="nho mo">{h.maThamChieu}</div>}</td>
               <td className="nho">{ngayGio(h.ngayTao)}</td>

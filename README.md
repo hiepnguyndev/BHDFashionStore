@@ -241,7 +241,7 @@ Xem [Chuyển khoản và webhook SePay](#chuyển-khoản-và-webhook-sepay). U
 2. Cấp quyền quản trị bằng SQL. Chỉ cần làm một lần; các lần sau cấp ngay trong trang *Người dùng* của admin.
 
 ```bash
-docker compose exec sqlserver bash -c '/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -Q "UPDATE ThoiTrang_NguoiDung.dbo.NguoiDung SET VaiTro = N'"'"'QuanTri'"'"' WHERE Email = N'"'"'email-cua-ban@example.com'"'"'"'
+docker compose exec sqlserver bash -c '/opt/mssql-tools18/bin/sqlcmd -C -I -S localhost -U sa -P \"$MSSQL_SA_PASSWORD\" -d ThoiTrang_NguoiDung -Q \"UPDATE dbo.NguoiDung SET VaiTro = N''QuanTri'' WHERE Email = N''ten_mail_cua_ban@gmail.com''\"'
 ```
 
 3. Đăng xuất, đăng nhập lại rồi mở `/admin`.

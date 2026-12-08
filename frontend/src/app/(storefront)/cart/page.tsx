@@ -34,7 +34,7 @@ export default function TrangGioHang() {
                 <div className="chon-so-luong">
                   <button aria-label={t('Giảm')} disabled={d.soLuong <= 1 || dangTai} onClick={() => doiSoLuong(d.maChiTiet, d.soLuong - 1).catch(bao)}>−</button>
                   <span>{d.soLuong}</span>
-                  <button aria-label={t('Tăng')} disabled={dangTai || d.soLuong >= 10} onClick={() => doiSoLuong(d.maChiTiet, d.soLuong + 1).catch(bao)}>+</button>
+                  <button aria-label={t('Tăng')} disabled={dangTai || d.soLuong >= 5} onClick={() => doiSoLuong(d.maChiTiet, d.soLuong + 1).catch(bao)}>+</button>
                 </div>
                 <div style={{ marginTop: 8, fontWeight: 700 }}>{vnd(d.thanhTien)}</div>
               </div>

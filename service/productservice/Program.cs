@@ -509,13 +509,14 @@ noiBo.MapPost("/kho/hoan-kho", async (YeuCauKho yc) =>
 var qt = app.MapGroup("/api/quan-tri").RequireAuthorization("QuanTri");
 
 // ---- sản phẩm
-qt.MapGet("/san-pham", async (string? tuKhoa, string? trangThai, int? trang, int? kichThuoc) =>
+qt.MapGet("/san-pham", async (string? tuKhoa, string? trangThai, bool? giamGia, int? trang, int? kichThuoc) =>
 {
     var (tr, kt) = Trang(trang, kichThuoc, 100);
     var dk = new List<string> { "1 = 1" };
     var p = new DynamicParameters();
     if (!string.IsNullOrWhiteSpace(tuKhoa)) { dk.Add("(s.TenKhongDau LIKE @tk OR EXISTS (SELECT 1 FROM dbo.BienTheSanPham b WHERE b.MaSanPham = s.MaSanPham AND b.MaHang LIKE @tk2))"); p.Add("tk", "%" + TienIch.ThoatLike(TienIch.BoDau(tuKhoa.Trim())) + "%"); p.Add("tk2", "%" + TienIch.ThoatLike(tuKhoa.Trim()) + "%"); }
     if (!string.IsNullOrWhiteSpace(trangThai)) { dk.Add("s.TrangThai = @tt"); p.Add("tt", trangThai); }
+    if (giamGia == true) dk.Add("s.GiaBan < s.GiaGoc");
     p.Add("bd", (tr - 1) * kt); p.Add("kt", kt);
     var where = string.Join(" AND ", dk);
     await using var db = Mo();

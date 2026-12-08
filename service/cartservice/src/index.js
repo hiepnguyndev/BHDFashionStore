@@ -6,6 +6,7 @@ import { napKhoaCong, tuyChon, batBuocDangNhap } from './auth.js';
 const SAN_PHAM_URL = (process.env.SAN_PHAM_URL || 'http://sanpham:8080').replace(/\/$/, '');
 const KHOA_NOI_BO = process.env.KHOA_NOI_BO;
 const TOI_DA_MOI_DONG = 99;
+const TOI_DA_MOI_SAN_PHAM = 5; // khớp giới hạn giữ hàng ở OrderService
 const RE_PHIEN = /^[A-Za-z0-9_-]{16,64}$/;
 
 const app = express();
@@ -101,6 +102,17 @@ async function dungGio(maGioHang) {
 
 const gioRong = { dong: [], tongSoLuong: 0, tamTinh: 0 };
 
+/** Chặn khi tổng số lượng của một sản phẩm trong giỏ (mọi size/màu) vượt giới hạn. */
+async function kiemTraGioiHan(maGioHang, maSanPham, soLuongMoi, boQuaBienThe) {
+  const dong = await truyVan('SELECT MaBienThe, SoLuong FROM dbo.ChiTietGioHang WHERE MaGioHang = @g', { g: [sql.Int, maGioHang] });
+  const khac = dong.filter((d) => d.MaBienThe !== boQuaBienThe);
+  const thongTin = await thongTinBienThe([...new Set(khac.map((d) => d.MaBienThe))]);
+  const daCo = khac.reduce((t, d) => t + (thongTin.get(d.MaBienThe)?.maSanPham === maSanPham ? d.SoLuong : 0), 0);
+  if (daCo + soLuongMoi > TOI_DA_MOI_SAN_PHAM) {
+    throw new LoiNghiepVu(409, `Mỗi khách chỉ được mua tối đa ${TOI_DA_MOI_SAN_PHAM} sản phẩm cùng loại.`);
+  }
+}
+
 function soLuongHopLe(v) {
   const n = Number(v);
   if (!Number.isInteger(n) || n < 1 || n > TOI_DA_MOI_DONG) throw new LoiNghiepVu(422, `Số lượng phải từ 1 đến ${TOI_DA_MOI_DONG}.`);
@@ -130,6 +142,7 @@ app.post('/api/gio-hang/them', boc(async (req, res) => {
     throw new LoiNghiepVu(409, b.conLai <= 0 ? 'Sản phẩm đã hết hàng.'
       : `Chỉ còn ${b.conLai} sản phẩm${hienCo ? `, bạn đã có ${hienCo} trong giỏ` : ''}.`);
   }
+  await kiemTraGioiHan(g, b.maSanPham, hienCo + soLuong, maBienThe);
   await truyVan(
     `MERGE dbo.ChiTietGioHang WITH (HOLDLOCK) AS t
      USING (SELECT @g AS MaGioHang, @b AS MaBienThe) AS s ON t.MaGioHang = s.MaGioHang AND t.MaBienThe = s.MaBienThe
@@ -152,6 +165,7 @@ app.put('/api/gio-hang/chi-tiet/:ma', boc(async (req, res) => {
   const b = (await thongTinBienThe([dong.MaBienThe])).get(dong.MaBienThe);
   if (!b || !b.hienThi || b.trangThaiSanPham !== 'DangBan') throw new LoiNghiepVu(404, 'Sản phẩm không còn bán.');
   if (soLuong > b.conLai) throw new LoiNghiepVu(409, b.conLai <= 0 ? 'Sản phẩm đã hết hàng.' : `Chỉ còn ${b.conLai} sản phẩm.`);
+  await kiemTraGioiHan(g, b.maSanPham, soLuong, dong.MaBienThe);
   await truyVan('UPDATE dbo.ChiTietGioHang SET SoLuong = @sl WHERE MaChiTiet = @m AND MaGioHang = @g; UPDATE dbo.GioHang SET NgayCapNhat = SYSUTCDATETIME() WHERE MaGioHang = @g;',
     { sl: [sql.Int, soLuong], m: [sql.Int, ma], g: [sql.Int, g] });
   res.json(await dungGio(g));

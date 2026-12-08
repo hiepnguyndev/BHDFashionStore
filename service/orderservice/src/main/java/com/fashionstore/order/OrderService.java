@@ -30,6 +30,8 @@ public class OrderService {
     private static final Pattern RE_EMAIL = Pattern.compile("^[^@\\s]{1,64}@[^@\\s]+\\.[^@\\s]{2,}$");
     private static final Pattern RE_SDT = Pattern.compile("^(0|\\+84)\\d{9,10}$");
     private static final Set<String> PHUONG_THUC = Set.of("COD", "SePayGateway", "VietQR");
+    /** Số lượng tối đa một khách được giữ cho cùng một sản phẩm (mọi size/màu, mọi đơn chưa được xác nhận). */
+    private static final int GIOI_HAN_GIU_MOI_SAN_PHAM = 5;
 
     /** Bảng chuyển trạng thái hợp lệ. */
     private static final Map<String, Set<String>> CHUYEN = Map.of(
@@ -141,6 +143,29 @@ public class OrderService {
         return kq;
     }
 
+    // ================================================================= giới hạn giữ hàng
+    /** Chặn nếu đơn mới cộng với hàng khách đang giữ vượt giới hạn. Khách được nhận diện theo tài khoản, email hoặc số điện thoại. */
+    private void kiemTraGioiHanGiu(List<Map<String, Object>> dongDon, Integer maNguoiDung, String email, String sdt) {
+        Map<Integer, Integer> dat = new LinkedHashMap<>();
+        Map<Integer, Object> ten = new HashMap<>();
+        for (Map<String, Object> dd : dongDon) {
+            int sp = ((Number) dd.get("maSanPham")).intValue();
+            dat.merge(sp, (Integer) dd.get("soLuongDat"), Integer::sum);
+            ten.put(sp, dd.get("tenSanPham"));
+        }
+        for (Map.Entry<Integer, Integer> e : dat.entrySet()) {
+            Integer dangGiu = jdbc.queryForObject(
+                    "SELECT ISNULL(SUM(c.SoLuong), 0) FROM dbo.ChiTietDonHang c JOIN dbo.DonHang d ON d.MaDonHang = c.MaDonHang "
+                            + "WHERE c.MaSanPham = ? AND d.TrangThai IN ('ChoThanhToan', 'ChoXacNhan') "
+                            + "AND (d.MaNguoiDung = ? OR d.Email = ? OR d.SoDienThoai = ?)",
+                    Integer.class, e.getKey(), maNguoiDung, email.toLowerCase(), sdt);
+            int daGiu = dangGiu == null ? 0 : dangGiu;
+            if (daGiu + e.getValue() > GIOI_HAN_GIU_MOI_SAN_PHAM)
+                throw new LoiNghiepVu(409, "Mỗi khách chỉ được giữ tối đa " + GIOI_HAN_GIU_MOI_SAN_PHAM + " sản phẩm \"" + ten.get(e.getKey()) + "\""
+                        + (daGiu > 0 ? " (bạn đang có " + daGiu + " trong đơn chờ xử lý)." : "."));
+        }
+    }
+
     // ================================================================= đặt hàng
     public Map<String, Object> datHang(DatHang d, Integer maNguoiDung) {
         // ---- kiểm tra dữ liệu
@@ -186,6 +211,8 @@ public class OrderService {
             dongKho.add(Map.of("maBienThe", e.getKey(), "soLuong", e.getValue()));
         }
 
+        kiemTraGioiHanGiu(dongDon, maNguoiDung, email, sdt);
+
         // ---- phí vận chuyển, giảm giá, tổng
         long phiVanChuyen = tongTienHang >= cau.mienPhiVanChuyenTu() ? 0 : cau.phiVanChuyen();
         long tienGiam = 0;
@@ -216,6 +243,12 @@ public class OrderService {
         final Integer fPhieu = maPhieu;
         try {
             maDonHang = tx.execute(st -> {
+                // khóa rồi kiểm tra lại, để hai đơn gửi cùng lúc không cùng lọt qua giới hạn
+                // JDBC chỉ thật sự mở giao dịch khi có lệnh đọc/ghi bảng, nên đọc một dòng trước khi xin khóa
+                Integer khoa = jdbc.queryForObject("SET NOCOUNT ON; DECLARE @x INT, @r INT; SELECT TOP 1 @x = MaDonHang FROM dbo.DonHang; EXEC @r = sp_getapplock @Resource = 'gioi-han-giu-hang', "
+                        + "@LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 10000; SELECT @r;", Integer.class);
+                if (khoa == null || khoa < 0) throw new LoiNghiepVu(503, "Hệ thống đang bận, vui lòng thử lại.");
+                kiemTraGioiHanGiu(dongDon, maNguoiDung, email, sdt);
                 if (fPhieu != null) {
                     int n = jdbc.update("UPDATE dbo.PhieuGiamGia SET DaDung = DaDung + 1 WHERE MaPhieuGiamGia = ? AND HoatDong = 1 "
                             + "AND NgayBatDau <= SYSUTCDATETIME() AND NgayKetThuc >= SYSUTCDATETIME() AND (SoLuong IS NULL OR DaDung < SoLuong)", fPhieu);

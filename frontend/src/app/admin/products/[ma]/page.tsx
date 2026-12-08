@@ -12,7 +12,7 @@ const BT_RONG = { kichCo: '', mauSac: '', maMau: '#000000', giaRieng: '', soLuon
 
 export default function SuaSanPham() {
   const { ma } = useParams<{ ma: string }>();
-  const moi = ma === 'moi';
+  const moi = ma === 'new';
   const router = useRouter();
   const thucHien = useThucHien();
   const chiTiet = useTai<any>(moi ? null : '/api/quan-tri/san-pham/' + ma);
