@@ -19,7 +19,7 @@ services:
       - sqlserver_du_lieu:/var/opt/mssql
       - ./database/backup:/backup:ro   # bản sao lưu .bak để khôi phục dữ liệu trên máy mới
     # Muốn nối SSMS/Azure Data Studio từ máy bạn: bỏ comment dòng dưới (chỉ mở cho localhost)
-    # ports: ["127.0.0.1:1433:1433"]
+    ports: ["127.0.0.1:1433:1433"]
 
   csdl_khoi_tao:                    # chạy 1 lần: tạo 6 CSDL (chỉ cấu trúc) + tài khoản dịch vụ
     build: ./database
